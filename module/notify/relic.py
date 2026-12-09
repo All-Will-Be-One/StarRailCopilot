@@ -43,7 +43,7 @@ def near_full(value, total, time):
     except (ValueError, TypeError):
         return False
     return (type(value) is int and type(total) is int and total > 0
-            and 0 <= value <= total and value * 100 >= total * RELIC_NEAR_FULL_PERCENT
+            and value >= 0 and value * 100 >= total * RELIC_NEAR_FULL_PERCENT
             and measured.year > 2020)
 
 

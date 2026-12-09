@@ -65,7 +65,8 @@ class DataUpdate(ItemUI, PlannerMixin):
         previous_reading = None
         for _ in self.loop(skip_first=False):
             relic, _, total = ocr.ocr_single_line(self.device.image)
-            if total > 0 and 0 <= relic <= total:
+            # Game rewards can put the inventory above its nominal capacity.
+            if total > 0 and relic >= 0:
                 if (relic, total) == previous_reading:
                     logger.attr('Relic', f'{relic}/{total}')
                     return relic, total
@@ -148,7 +149,7 @@ class DataUpdate(ItemUI, PlannerMixin):
         from module.notify.relic import near_full, notification_language, relic_notice
         value, total, time = previous
         if (not near_full(value, total, time) or current is None
-                or current[1] != total or current[0] != current[1]):
+                or current[1] != total or current[0] < current[1]):
             return False
         stored = self.config.stored.Relic
         title, content = relic_notice(current[0], current[1], stored.time, previous=value,

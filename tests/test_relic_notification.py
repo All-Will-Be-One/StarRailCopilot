@@ -42,7 +42,7 @@ class RelicNotificationTest(unittest.TestCase):
         for value, total, expected in [(2969, 3000, False), (2970, 3000, True),
                                        (3959, 4000, False), (3960, 4000, True),
                                        (4949, 5000, False), (4950, 5000, True),
-                                       (0, 0, False), (4001, 4000, False)]:
+                                       (0, 0, False), (4001, 4000, True)]:
             with self.subTest(value=value, total=total):
                 self.assertEqual(relic.near_full(value, total, '2026-10-11 12:00:00'), expected)
         self.assertFalse(relic.near_full(3000, 3000, '2020-01-01 00:00:00'))
@@ -65,8 +65,8 @@ class RelicNotificationTest(unittest.TestCase):
         config = Mock(data={}, modified={}, auto_update=False)
         config.multi_set.return_value = nullcontext()
         obj._bind(config)
-        obj.set(3999, 4000)
-        self.assertEqual((obj.value, obj.total), (3999, 4000))
+        obj.set(4003, 4000)
+        self.assertEqual((obj.value, obj.total), (4003, 4000))
 
     def test_inventory_ocr_requires_two_matching_fresh_frames(self):
         cases = [([(2615, 385, 3000)] * 2, (2615, 3000)),
@@ -75,7 +75,9 @@ class RelicNotificationTest(unittest.TestCase):
                  ([(3000, 0, 3000)], None),
                  ([(3000, 0, 3000), (2615, 385, 3000)], None),
                  ([(-1, 3001, 3000)] * 2, None),
-                 ([(3100, -100, 3000)] * 2, None),
+                 ([(3003, -3, 3000)] * 2, (3003, 3000)),
+                 ([(3003, -3, 3000)], None),
+                 ([(3003, -3, 3000), (3004, -4, 3000)], None),
                  ([(0, 0, 0)] * 2, None)]
         for readings, expected in cases:
             with self.subTest(readings=readings):
@@ -91,6 +93,8 @@ class RelicNotificationTest(unittest.TestCase):
         for previous, current, expected in [
             ((2969, 3000), (3000, 3000), False),
             ((2970, 3000), (3000, 3000), True),
+            ((2999, 3000), (3003, 3000), True),
+            ((3003, 3000), (3003, 3000), True),
             ((2970, 3000), (2999, 3000), False),
             ((3000, 3000), (4000, 4000), False),
             ((3960, 4000), (4000, 4000), True),
@@ -105,6 +109,8 @@ class RelicNotificationTest(unittest.TestCase):
                         obj, (*previous, '2026-10-11 12:00:00'), current)
                     self.assertEqual(result, expected)
                     self.assertEqual(send.call_count, int(expected))
+                    if expected:
+                        self.assertIn(f'{current[0]}/{current[1]}', send.call_args.kwargs['content'])
 
     def test_entry_failure_below_threshold_does_not_navigate_or_send(self):
         obj = Mock()
